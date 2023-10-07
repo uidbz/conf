@@ -1,0 +1,135 @@
+// conf project main.go
+package conf
+
+import (
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strings"
+
+	"github.com/pelletier/go-toml/v2"
+)
+
+const fileSuffix = ".toml"
+
+func ReadConfig[T any](appName, configName string, v T) (configPath string, err error) {
+	configPath = PathCurrentDir(configName)
+
+	// If config file does not exist in workdir, then look in userConfigDir/appName
+	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+		configPath, err = PathUserConfigDir(appName, configName)
+		if err != nil {
+			return configPath, err
+		}
+
+		// If config file does not exist in userConfigDir, then look in systemConfigDir/appName
+		if _, err := os.Stat(configPath); os.IsNotExist(err) {
+			configPath, err = PathSystemConfigDir(appName, configName)
+			if err != nil {
+				return configPath, err
+			}
+		}
+	}
+
+	if err := loadToml(configPath, v); err != nil {
+		return configPath, err
+	}
+
+	return configPath, nil
+}
+
+func ReadConfigFromPath(configPath string, v any) (err error) {
+	return loadToml(configPath, v)
+}
+
+func WriteConfig(configPath string, v any) (err error) {
+	configDir := filepath.Dir(configPath)
+	if _, err := os.Stat(configDir); os.IsNotExist(err) {
+		if err := os.MkdirAll(configDir, 0755); err != nil {
+			return err
+		}
+	}
+	return saveToml(configPath, v)
+}
+
+func PathCurrentDir(configName string) (configPath string) {
+	if !strings.HasSuffix(configName, fileSuffix) {
+		configName = configName + fileSuffix
+	}
+	if configDir, err := os.Getwd(); err == nil {
+		return filepath.Join(configDir, configName)
+	}
+	return configName
+}
+
+func PathUserConfigDir(appName, configName string) (configPath string, err error) {
+	if !strings.HasSuffix(configName, fileSuffix) {
+		configName = configName + fileSuffix
+	}
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		return configDir, err
+	}
+
+	return filepath.Join(configDir, appName, configName), nil
+}
+
+func PathSystemConfigDir(appName, configName string) (configPath string, err error) {
+	if !strings.HasSuffix(configName, fileSuffix) {
+		configName = configName + fileSuffix
+	}
+	var dir string
+
+	switch runtime.GOOS {
+	case "windows":
+		dir := os.Getenv("ProgramData")
+		if dir == "" {
+			return "", errors.New("%ProgramData% is not defined")
+		}
+
+	case "darwin", "ios":
+		return "", errors.New("Sorry, I do not know where the system config dir is on a mac")
+
+	case "plan9":
+		return "", errors.New("Sorry, I do not know where the system config dir is on plan9")
+
+	default: // Linux
+		dir = filepath.Join("/etc", appName, configName)
+	}
+
+	return dir, nil
+}
+
+func loadToml(inputFile string, dest any) error {
+	file, err := os.Open(inputFile)
+	if err != nil {
+		return err
+	}
+
+	input, err := io.ReadAll(file)
+	if err != nil {
+		return err
+	}
+
+	if err = toml.Unmarshal(input, dest); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func saveToml(outputFile string, source any) error {
+	b, err := toml.Marshal(source)
+	if err != nil {
+		return err
+	}
+
+	err = os.WriteFile(outputFile, b, 0766)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
