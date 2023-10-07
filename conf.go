@@ -57,7 +57,7 @@ func WriteConfig(configPath string, v any) error {
 	return saveToml(configPath, v)
 }
 
-func SaveToUserCurrentDir(configName string, v any) error {
+func SaveToCurrentDir(configName string, v any) error {
 	err := WriteConfig(PathCurrentDir(configName), v)
 	if err != nil {
 		return err
