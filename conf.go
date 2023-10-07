@@ -14,7 +14,10 @@ import (
 
 const fileSuffix = ".toml"
 
-func ReadConfig[T any](appName, configName string, v T) (configPath string, err error) {
+// Tries to read TOML config into v (pointer to struct)
+// Paths to check (in order): 1. Current dir, 2. User config dir, 3. System config dir
+// Attempts to read file with provided configName + '.toml' suffix
+func ReadConfig(appName, configName string, v any) (configPath string, err error) {
 	configPath = PathCurrentDir(configName)
 
 	// If config file does not exist in workdir, then look in userConfigDir/appName
