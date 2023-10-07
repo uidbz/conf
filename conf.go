@@ -17,7 +17,7 @@ const fileSuffix = ".toml"
 // Tries to read TOML config into v (pointer to struct)
 // Paths to check (in order): 1. Current dir, 2. User config dir, 3. System config dir
 // Attempts to read file with provided configName + '.toml' suffix
-func ReadConfig(appName, configName string, v any) (configPath string, err error) {
+func LoadConfig(appName, configName string, v any) (configPath string, err error) {
 	configPath = PathCurrentDir(configName)
 
 	// If config file does not exist in workdir, then look in userConfigDir/appName
@@ -43,11 +43,11 @@ func ReadConfig(appName, configName string, v any) (configPath string, err error
 	return configPath, nil
 }
 
-func ReadConfigFromPath(configPath string, v any) (err error) {
+func ReadConfig(configPath string, v any) error {
 	return loadToml(configPath, v)
 }
 
-func WriteConfig(configPath string, v any) (err error) {
+func WriteConfig(configPath string, v any) error {
 	configDir := filepath.Dir(configPath)
 	if _, err := os.Stat(configDir); os.IsNotExist(err) {
 		if err := os.MkdirAll(configDir, 0755); err != nil {
@@ -55,6 +55,43 @@ func WriteConfig(configPath string, v any) (err error) {
 		}
 	}
 	return saveToml(configPath, v)
+}
+
+func SaveToUserCurrentDir(configName string, v any) error {
+	err := WriteConfig(PathCurrentDir(configName), v)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func SaveToUserConfigDir(appName, configName string, v any) error {
+	path, err := PathUserConfigDir(appName, configName)
+	if err != nil {
+		return err
+	}
+
+	err = WriteConfig(path, v)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func SaveToSystemConfigDir(appName, configName string, v any) error {
+	path, err := PathSystemConfigDir(appName, configName)
+	if err != nil {
+		return err
+	}
+
+	err = WriteConfig(path, v)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func PathCurrentDir(configName string) (configPath string) {

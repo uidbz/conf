@@ -16,9 +16,9 @@ func TestSaveToCurrentDir(t *testing.T) {
 	}
 }
 
-func TestReadConfig(t *testing.T) {
+func TestLoadConfig(t *testing.T) {
 	config := &MyConfig{}
-	_, err := ReadConfig("", "config", config)
+	_, err := LoadConfig("", "config", config)
 	if err != nil {
 		t.Error(err.Error())
 	}
@@ -29,7 +29,7 @@ func TestReadConfig(t *testing.T) {
 
 func TestReadFromPath(t *testing.T) {
 	config := &MyConfig{}
-	err := ReadConfigFromPath("config.toml", config)
+	err := ReadConfig("config.toml", config)
 	if err != nil {
 		t.Error(err.Error())
 	}
@@ -50,9 +50,9 @@ func TestSaveToUserConfigDir(t *testing.T) {
 	}
 }
 
-func TestReadConfigFromUserConfigDir(t *testing.T) {
+func TestLoadConfigFromUserConfigDir(t *testing.T) {
 	config := &MyConfig{}
-	_, err := ReadConfig("conf-test", "deleteme", config)
+	_, err := LoadConfig("conf-test", "deleteme", config)
 	if err != nil {
 		t.Error(err.Error())
 	}
@@ -65,9 +65,9 @@ func TestReadConfigFromUserConfigDir(t *testing.T) {
 // Windows: %ProgramData%\conf-test\sys-config.toml
 // Linux: /etc/conf-test/sys-config.toml
 // It will fail on other platforms
-func TestReadConfigFromSystemConfigDir(t *testing.T) {
+func TestLoadConfigFromSystemConfigDir(t *testing.T) {
 	config := &MyConfig{}
-	_, err := ReadConfig("conf-test", "sys-config", config)
+	_, err := LoadConfig("conf-test", "sys-config", config)
 	if err != nil {
 		t.Error(err.Error())
 	}
