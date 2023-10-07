@@ -1,4 +1,4 @@
-module conf
+module git.sr.ht/~uid/conf
 
 go 1.21.0
 
