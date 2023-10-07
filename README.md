@@ -24,6 +24,7 @@ package main
 
 import (
 	"fmt"
+
 	"git.sr.ht/~uid/conf"
 )
 
@@ -33,24 +34,23 @@ type MyConfig struct {
 }
 
 func main() {
-	path, err := conf.PathUserConfigDir("MyApp", "config") 
+	path, err := conf.PathUserConfigDir("MyApp", "config")
 	if err != nil {
 		panic(err)
 	}
-	
-	err := conf.WriteConfig(path, MyConfig{"Hey", "hey"})
+
+	err = conf.WriteConfig(path, MyConfig{"Hey", "hey"})
 	if err != nil {
 		fmt.Println("")
 	}
-	
+
 	config := MyConfig{}
 	loadPath, err := conf.ReadConfig("MyApp", "config", &config)
 	if err != nil {
 		fmt.Println("")
 	}
-	
-	fmt.Println("Loaded config from:", loadPath)
-	fmt.Println("Config data": config)
-}
 
+	fmt.Println("Loaded config from:", loadPath)
+	fmt.Println("Config data", config)
+}
 ```
