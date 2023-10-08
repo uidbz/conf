@@ -1,4 +1,3 @@
-// conf project main.go
 package conf
 
 import (
@@ -14,9 +13,9 @@ import (
 
 const fileSuffix = ".toml"
 
-// Tries to read TOML config into v (pointer to struct)
-// Paths to check (in order): 1. Current dir, 2. User config dir, 3. System config dir
-// Attempts to read file with provided configName + '.toml' suffix
+// Tries to read TOML config into v (pointer to struct).
+// Paths to check (in order): 1. Current dir, 2. User config dir, 3. System config dir.
+// Attempts to read file with provided configName + '.toml' suffix.
 func LoadConfig(appName, configName string, v any) (configPath string, err error) {
 	configPath = PathCurrentDir(configName)
 
@@ -43,13 +42,13 @@ func LoadConfig(appName, configName string, v any) (configPath string, err error
 	return configPath, nil
 }
 
-// Read TOML file from a specific path into v
+// Read TOML file from a specific path into v.
 func ReadConfig(configPath string, v any) error {
 	return loadToml(configPath, v)
 }
 
-// Marshall struct to TOML and write to provided path
-// WriteConfig attempts to create dirs, if they do not exist
+// Marshall struct to TOML and write to provided path.
+// WriteConfig attempts to create parent dirs, if they do not exist.
 func WriteConfig(configPath string, v any) error {
 	configDir := filepath.Dir(configPath)
 	if _, err := os.Stat(configDir); os.IsNotExist(err) {
@@ -60,7 +59,7 @@ func WriteConfig(configPath string, v any) error {
 	return saveToml(configPath, v)
 }
 
-// Marshall struct to TOML and save in current dir with given name + '.toml' suffix
+// Marshall struct to TOML and save in current dir with given name + '.toml' suffix.
 func SaveToCurrentDir(configName string, v any) error {
 	err := WriteConfig(PathCurrentDir(configName), v)
 	if err != nil {
@@ -70,7 +69,7 @@ func SaveToCurrentDir(configName string, v any) error {
 	return nil
 }
 
-// Marshall struct to TOML and save in 'user config' dir with given name + '.toml' suffix
+// Marshall struct to TOML and save in 'user config' dir with given name + '.toml' suffix.
 func SaveToUserConfigDir(appName, configName string, v any) error {
 	path, err := PathUserConfigDir(appName, configName)
 	if err != nil {
@@ -85,7 +84,7 @@ func SaveToUserConfigDir(appName, configName string, v any) error {
 	return nil
 }
 
-// Marshall struct to TOML and save in 'system config' dir with given name + '.toml' suffix
+// Marshall struct to TOML and save in 'system config' dir with given name + '.toml' suffix.
 func SaveToSystemConfigDir(appName, configName string, v any) error {
 	path, err := PathSystemConfigDir(appName, configName)
 	if err != nil {
@@ -100,8 +99,8 @@ func SaveToSystemConfigDir(appName, configName string, v any) error {
 	return nil
 }
 
-// Return absolute path to config file in current dir with provided configName
-// If current work dir cannot be determined, the configName with '.toml' suffic will be returned
+// Return absolute path to config file in current dir with provided configName.
+// If current work dir cannot be determined, the configName with '.toml' suffic will be returned.
 func PathCurrentDir(configName string) (configPath string) {
 	if !strings.HasSuffix(configName, fileSuffix) {
 		configName = configName + fileSuffix
@@ -112,7 +111,7 @@ func PathCurrentDir(configName string) (configPath string) {
 	return configName
 }
 
-// Return absolute path to config file in user config dir with provided configName, or error if it fails
+// Return absolute path to config file in user config dir with provided configName, or error if it fails.
 func PathUserConfigDir(appName, configName string) (configPath string, err error) {
 	if !strings.HasSuffix(configName, fileSuffix) {
 		configName = configName + fileSuffix
@@ -125,7 +124,7 @@ func PathUserConfigDir(appName, configName string) (configPath string, err error
 	return filepath.Join(configDir, appName, configName), nil
 }
 
-// Return absolute path to config file in system config dir with provided configName, or error if it fails
+// Return absolute path to config file in system config dir with provided configName, or error if it fails.
 func PathSystemConfigDir(appName, configName string) (configPath string, err error) {
 	if !strings.HasSuffix(configName, fileSuffix) {
 		configName = configName + fileSuffix
@@ -152,7 +151,7 @@ func PathSystemConfigDir(appName, configName string) (configPath string, err err
 	return dir, nil
 }
 
-// Unmarshal TOML file to provided pointer to struct
+// Unmarshal TOML file to provided pointer to struct.
 func loadToml(inputFile string, dest any) error {
 	file, err := os.Open(inputFile)
 	if err != nil {
@@ -171,7 +170,7 @@ func loadToml(inputFile string, dest any) error {
 	return nil
 }
 
-// Marshal struct to TOML and write to provided path
+// Marshal struct to TOML and write to provided path.
 func saveToml(outputFile string, source any) error {
 	b, err := toml.Marshal(source)
 	if err != nil {

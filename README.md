@@ -6,10 +6,12 @@ I didn't need anything fancy, but kept rewriting the same kind of read and write
 so finally I have decided to make a small package that I can import.
 
 ## Default locations
-Currently it tries to read from (in order):
+The 'LoadConfig' function tries to read from (in order):
 1. Current dir
 2. User config dir
 3. System config dir
+
+If you want custom paths, then use the 'ReadConfig' function.
 
 ## Documentation
 [https://pkg.go.dev/git.sr.ht/~uid/conf](https://pkg.go.dev/git.sr.ht/~uid/conf)
@@ -18,14 +20,14 @@ Currently it tries to read from (in order):
 [https://todo.sr.ht/~uid/conf](https://todo.sr.ht/~uid/conf)
 
 ## Import
-```
+```golang
 import (
 	"git.sr.ht/~uid/conf"
 )
 ```
 
 ## Usage
-```
+```golang
 package main
 
 import (
