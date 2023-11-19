@@ -18,7 +18,7 @@ func TestSaveToCurrentDir(t *testing.T) {
 
 func TestLoadConfig(t *testing.T) {
 	config := &MyConfig{}
-	_, err := LoadConfig("", "config", config)
+	_, err := LoadConfig("", "config.toml", config)
 	if err != nil {
 		t.Error(err.Error())
 	}
@@ -67,7 +67,7 @@ func TestLoadConfigFromUserConfigDir(t *testing.T) {
 // It will fail on other platforms
 func TestLoadConfigFromSystemConfigDir(t *testing.T) {
 	config := &MyConfig{}
-	_, err := LoadConfig("conf-test", "sys-config", config)
+	_, err := LoadConfig("conf-test", "sys-config.toml", config)
 	if err != nil {
 		t.Error(err.Error())
 	}

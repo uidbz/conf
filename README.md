@@ -42,13 +42,13 @@ type MyConfig struct {
 }
 
 func main() {
-	err := conf.SaveToUserConfigDir("MyApp", "config", MyConfig{"Hey", "hey"})
+	err := conf.SaveToUserConfigDir("MyApp", "config.toml", MyConfig{"Hey", "hey"})
 	if err != nil {
 		panic(err)
 	}
 
 	config := MyConfig{}
-	loadPath, err := conf.LoadConfig("MyApp", "config", &config)
+	loadPath, err := conf.LoadConfig("MyApp", "config.toml", &config)
 	if err != nil {
 		panic(err)
 	}

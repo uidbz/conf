@@ -6,16 +6,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 
 	"github.com/pelletier/go-toml/v2"
 )
 
-const fileSuffix = ".toml"
-
 // Tries to read TOML config into v (pointer to struct).
 // Paths to check (in order): 1. Current dir, 2. User config dir, 3. System config dir.
-// Attempts to read file with provided configName + '.toml' suffix.
+// Attempts to read file with provided configName
 func LoadConfig(appName, configName string, v any) (configPath string, err error) {
 	configPath = PathCurrentDir(configName)
 
@@ -59,7 +56,7 @@ func WriteConfig(configPath string, v any) error {
 	return saveToml(configPath, v)
 }
 
-// Marshall struct to TOML and save in current dir with given name + '.toml' suffix.
+// Marshall struct to TOML and save in current dir with provided configName
 func SaveToCurrentDir(configName string, v any) error {
 	err := WriteConfig(PathCurrentDir(configName), v)
 	if err != nil {
@@ -69,7 +66,7 @@ func SaveToCurrentDir(configName string, v any) error {
 	return nil
 }
 
-// Marshall struct to TOML and save in 'user config' dir with given name + '.toml' suffix.
+// Marshall struct to TOML and save in 'user config' dir with provided configName
 func SaveToUserConfigDir(appName, configName string, v any) error {
 	path, err := PathUserConfigDir(appName, configName)
 	if err != nil {
@@ -84,7 +81,7 @@ func SaveToUserConfigDir(appName, configName string, v any) error {
 	return nil
 }
 
-// Marshall struct to TOML and save in 'system config' dir with given name + '.toml' suffix.
+// Marshall struct to TOML and save in 'system config' dir with provided configName
 func SaveToSystemConfigDir(appName, configName string, v any) error {
 	path, err := PathSystemConfigDir(appName, configName)
 	if err != nil {
@@ -100,11 +97,8 @@ func SaveToSystemConfigDir(appName, configName string, v any) error {
 }
 
 // Return absolute path to config file in current dir with provided configName.
-// If current work dir cannot be determined, the configName with '.toml' suffic will be returned.
+// If current work dir cannot be determined, the configName will be returned.
 func PathCurrentDir(configName string) (configPath string) {
-	if !strings.HasSuffix(configName, fileSuffix) {
-		configName = configName + fileSuffix
-	}
 	if configDir, err := os.Getwd(); err == nil {
 		return filepath.Join(configDir, configName)
 	}
@@ -113,9 +107,6 @@ func PathCurrentDir(configName string) (configPath string) {
 
 // Return absolute path to config file in user config dir with provided configName, or error if it fails.
 func PathUserConfigDir(appName, configName string) (configPath string, err error) {
-	if !strings.HasSuffix(configName, fileSuffix) {
-		configName = configName + fileSuffix
-	}
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return configDir, err
@@ -126,9 +117,6 @@ func PathUserConfigDir(appName, configName string) (configPath string, err error
 
 // Return absolute path to config file in system config dir with provided configName, or error if it fails.
 func PathSystemConfigDir(appName, configName string) (configPath string, err error) {
-	if !strings.HasSuffix(configName, fileSuffix) {
-		configName = configName + fileSuffix
-	}
 	var dir string
 
 	switch runtime.GOOS {
