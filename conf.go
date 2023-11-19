@@ -12,20 +12,20 @@ import (
 
 // Tries to read TOML config into v (pointer to struct).
 // Paths to check (in order): 1. Current dir, 2. User config dir, 3. System config dir.
-// Attempts to read file with provided configName
-func LoadConfig(appName, configName string, v any) (configPath string, err error) {
-	configPath = PathCurrentDir(configName)
+// Attempts to read file with provided configFile
+func LoadConfig(appName, configFile string, v any) (configPath string, err error) {
+	configPath = PathCurrentDir(configFile)
 
 	// If config file does not exist in workdir, then look in userConfigDir/appName
 	if _, err := os.Stat(configPath); os.IsNotExist(err) {
-		configPath, err = PathUserConfigDir(appName, configName)
+		configPath, err = PathUserConfigDir(appName, configFile)
 		if err != nil {
 			return configPath, err
 		}
 
 		// If config file does not exist in userConfigDir, then look in systemConfigDir/appName
 		if _, err := os.Stat(configPath); os.IsNotExist(err) {
-			configPath, err = PathSystemConfigDir(appName, configName)
+			configPath, err = PathSystemConfigDir(appName, configFile)
 			if err != nil {
 				return configPath, err
 			}
@@ -56,9 +56,9 @@ func WriteConfig(configPath string, v any) error {
 	return saveToml(configPath, v)
 }
 
-// Marshall struct to TOML and save in current dir with provided configName
-func SaveToCurrentDir(configName string, v any) error {
-	err := WriteConfig(PathCurrentDir(configName), v)
+// Marshall struct to TOML and save in current dir with provided configFile
+func SaveToCurrentDir(configFile string, v any) error {
+	err := WriteConfig(PathCurrentDir(configFile), v)
 	if err != nil {
 		return err
 	}
@@ -66,9 +66,20 @@ func SaveToCurrentDir(configName string, v any) error {
 	return nil
 }
 
-// Marshall struct to TOML and save in 'user config' dir with provided configName
-func SaveToUserConfigDir(appName, configName string, v any) error {
-	path, err := PathUserConfigDir(appName, configName)
+// Load Config from currentDir/appName
+func LoadFromCurrentDir(configFile string, v any) (configPath string, err error) {
+	configPath = PathCurrentDir(configFile)
+
+	if err := loadToml(configPath, v); err != nil {
+		return configPath, err
+	}
+
+	return configPath, nil
+}
+
+// Marshall struct to TOML and save in 'user config' dir with provided configFile
+func SaveToUserConfigDir(appName, configFile string, v any) error {
+	path, err := PathUserConfigDir(appName, configFile)
 	if err != nil {
 		return err
 	}
@@ -81,9 +92,23 @@ func SaveToUserConfigDir(appName, configName string, v any) error {
 	return nil
 }
 
-// Marshall struct to TOML and save in 'system config' dir with provided configName
-func SaveToSystemConfigDir(appName, configName string, v any) error {
-	path, err := PathSystemConfigDir(appName, configName)
+// Load Config from userConfigDir/appName
+func LoadFromUserConfigDir(appName, configFile string, v any) (configPath string, err error) {
+	configPath, err = PathUserConfigDir(appName, configFile)
+	if err != nil {
+		return configPath, err
+	}
+
+	if err := loadToml(configPath, v); err != nil {
+		return configPath, err
+	}
+
+	return configPath, nil
+}
+
+// Marshall struct to TOML and save in 'system config' dir with provided configFile
+func SaveToSystemConfigDir(appName, configFile string, v any) error {
+	path, err := PathSystemConfigDir(appName, configFile)
 	if err != nil {
 		return err
 	}
@@ -96,27 +121,41 @@ func SaveToSystemConfigDir(appName, configName string, v any) error {
 	return nil
 }
 
-// Return absolute path to config file in current dir with provided configName.
-// If current work dir cannot be determined, the configName will be returned.
-func PathCurrentDir(configName string) (configPath string) {
+// Load Config from sytemConfigDir/appName
+func LoadFromSytemConfigDir(appName, configFile string, v any) (configPath string, err error) {
+	configPath, err = PathUserConfigDir(appName, configFile)
+	if err != nil {
+		return configPath, err
+	}
+
+	if err := loadToml(configPath, v); err != nil {
+		return configPath, err
+	}
+
+	return configPath, nil
+}
+
+// Return absolute path to config file in current dir with provided configFile.
+// If current work dir cannot be determined, the configFile will be returned.
+func PathCurrentDir(configFile string) (configPath string) {
 	if configDir, err := os.Getwd(); err == nil {
-		return filepath.Join(configDir, configName)
+		return filepath.Join(configDir, configFile)
 	}
-	return configName
+	return configFile
 }
 
-// Return absolute path to config file in user config dir with provided configName, or error if it fails.
-func PathUserConfigDir(appName, configName string) (configPath string, err error) {
+// Return absolute path to config file in user config dir with provided configFile, or error if it fails.
+func PathUserConfigDir(appName, configFile string) (configPath string, err error) {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
 		return configDir, err
 	}
 
-	return filepath.Join(configDir, appName, configName), nil
+	return filepath.Join(configDir, appName, configFile), nil
 }
 
-// Return absolute path to config file in system config dir with provided configName, or error if it fails.
-func PathSystemConfigDir(appName, configName string) (configPath string, err error) {
+// Return absolute path to config file in system config dir with provided configFile, or error if it fails.
+func PathSystemConfigDir(appName, configFile string) (configPath string, err error) {
 	var dir string
 
 	switch runtime.GOOS {
@@ -133,7 +172,7 @@ func PathSystemConfigDir(appName, configName string) (configPath string, err err
 		return "", errors.New("Sorry, I do not know where the system config dir is on plan9")
 
 	default: // Linux
-		dir = filepath.Join("/etc", appName, configName)
+		dir = filepath.Join("/etc", appName, configFile)
 	}
 
 	return dir, nil
