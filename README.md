@@ -14,15 +14,15 @@ The 'LoadConfig' function tries to read from (in order):
 If you want custom paths, then use the 'ReadConfig' function.
 
 ## Documentation
-[https://pkg.go.dev/git.sr.ht/~uid/conf](https://pkg.go.dev/git.sr.ht/~uid/conf)
+[https://pkg.go.dev/github.com/uidbz/conf](https://pkg.go.dev/github.com/uidbz/conf)
 
 ## Bugs, feature requests, etc.
-[https://todo.sr.ht/~uid/conf](https://todo.sr.ht/~uid/conf)
+[https://github.com/uidbz/conf/issues](https://github.com/uidbz/conf/issues)
 
 ## Import
 ```golang
 import (
-	"git.sr.ht/~uid/conf"
+	"github.com/uidbz/conf"
 )
 ```
 
@@ -33,7 +33,7 @@ package main
 import (
 	"fmt"
 
-	"git.sr.ht/~uid/conf"
+	"github.com/uidbz/conf"
 )
 
 type MyConfig struct {

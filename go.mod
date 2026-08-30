@@ -1,4 +1,4 @@
-module git.sr.ht/~uid/conf
+module github.com/uidbz/conf
 
 go 1.18
 
