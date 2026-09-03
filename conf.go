@@ -2,7 +2,6 @@ package conf
 
 import (
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -10,21 +9,27 @@ import (
 	"github.com/pelletier/go-toml/v2"
 )
 
-// Tries to read TOML config into v (pointer to struct).
-// Paths to check (in order): 1. Current dir, 2. User config dir, 3. System config dir.
-// Attempts to read file with provided configFile
+// LoadConfig reads a TOML config file into v, which must be a pointer to a struct.
+// It searches the following locations and reads the first file that exists:
+//
+//  1. the current working directory
+//  2. appName inside the user config dir
+//  3. appName inside the system config dir
+//
+// The path that was used is returned even when err is non-nil, so callers can
+// report which file failed.
 func LoadConfig(appName, configFile string, v any) (configPath string, err error) {
 	configPath = PathCurrentDir(configFile)
 
-	// If config file does not exist in workdir, then look in userConfigDir/appName
-	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+	// Not in the working dir, so try userConfigDir/appName instead.
+	if !fileExists(configPath) {
 		configPath, err = PathUserConfigDir(appName, configFile)
 		if err != nil {
 			return configPath, err
 		}
 
-		// If config file does not exist in userConfigDir, then look in systemConfigDir/appName
-		if _, err := os.Stat(configPath); os.IsNotExist(err) {
+		// Not in the user config dir either, so fall back to systemConfigDir/appName.
+		if !fileExists(configPath) {
 			configPath, err = PathSystemConfigDir(appName, configFile)
 			if err != nil {
 				return configPath, err
@@ -32,119 +37,102 @@ func LoadConfig(appName, configFile string, v any) (configPath string, err error
 		}
 	}
 
-	if err := loadToml(configPath, v); err != nil {
-		return configPath, err
-	}
-
-	return configPath, nil
+	return configPath, loadToml(configPath, v)
 }
 
-// Read TOML file from a specific path into v.
+// ReadConfig reads the TOML file at configPath into v, which must be a pointer to
+// a struct. Use it when the config file lives somewhere the Load functions do not
+// look.
 func ReadConfig(configPath string, v any) error {
 	return loadToml(configPath, v)
 }
 
-// Marshall struct to TOML and write to provided path.
-// WriteConfig attempts to create parent dirs, if they do not exist.
+// WriteConfig marshals v to TOML and writes it to configPath, creating any missing
+// parent directories. Use it when the config file should go somewhere the Save
+// functions do not write. The file is created with mode 0644.
 func WriteConfig(configPath string, v any) error {
-	configDir := filepath.Dir(configPath)
-	if _, err := os.Stat(configDir); os.IsNotExist(err) {
-		if err := os.MkdirAll(configDir, 0755); err != nil {
-			return err
-		}
-	}
-	return saveToml(configPath, v)
-}
-
-// Marshall struct to TOML and save in current dir with provided configFile
-func SaveToCurrentDir(configFile string, v any) error {
-	err := WriteConfig(PathCurrentDir(configFile), v)
-	if err != nil {
+	if err := os.MkdirAll(filepath.Dir(configPath), 0755); err != nil {
 		return err
 	}
 
-	return nil
+	return saveToml(configPath, v)
 }
 
-// Load Config from currentDir/appName
+// SaveToCurrentDir marshals v to TOML and writes it to configFile in the current
+// working directory.
+func SaveToCurrentDir(configFile string, v any) error {
+	return WriteConfig(PathCurrentDir(configFile), v)
+}
+
+// LoadFromCurrentDir reads configFile from the current working directory into v,
+// which must be a pointer to a struct. The path that was used is returned even
+// when err is non-nil.
 func LoadFromCurrentDir(configFile string, v any) (configPath string, err error) {
 	configPath = PathCurrentDir(configFile)
 
-	if err := loadToml(configPath, v); err != nil {
-		return configPath, err
-	}
-
-	return configPath, nil
+	return configPath, loadToml(configPath, v)
 }
 
-// Marshall struct to TOML and save in 'user config' dir with provided configFile
+// SaveToUserConfigDir marshals v to TOML and writes it to configFile in the
+// appName subdirectory of the user config dir.
 func SaveToUserConfigDir(appName, configFile string, v any) error {
 	path, err := PathUserConfigDir(appName, configFile)
 	if err != nil {
 		return err
 	}
 
-	err = WriteConfig(path, v)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return WriteConfig(path, v)
 }
 
-// Load Config from userConfigDir/appName
+// LoadFromUserConfigDir reads configFile from the appName subdirectory of the user
+// config dir into v, which must be a pointer to a struct. The path that was used is
+// returned even when err is non-nil.
 func LoadFromUserConfigDir(appName, configFile string, v any) (configPath string, err error) {
 	configPath, err = PathUserConfigDir(appName, configFile)
 	if err != nil {
 		return configPath, err
 	}
 
-	if err := loadToml(configPath, v); err != nil {
-		return configPath, err
-	}
-
-	return configPath, nil
+	return configPath, loadToml(configPath, v)
 }
 
-// Marshall struct to TOML and save in 'system config' dir with provided configFile
+// SaveToSystemConfigDir marshals v to TOML and writes it to configFile in the
+// appName subdirectory of the system config dir. Writing there usually requires
+// elevated privileges.
 func SaveToSystemConfigDir(appName, configFile string, v any) error {
 	path, err := PathSystemConfigDir(appName, configFile)
 	if err != nil {
 		return err
 	}
 
-	err = WriteConfig(path, v)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return WriteConfig(path, v)
 }
 
-// Load Config from sytemConfigDir/appName
-func LoadFromSytemConfigDir(appName, configFile string, v any) (configPath string, err error) {
-	configPath, err = PathUserConfigDir(appName, configFile)
+// LoadFromSystemConfigDir reads configFile from the appName subdirectory of the
+// system config dir into v, which must be a pointer to a struct. The path that was
+// used is returned even when err is non-nil.
+func LoadFromSystemConfigDir(appName, configFile string, v any) (configPath string, err error) {
+	configPath, err = PathSystemConfigDir(appName, configFile)
 	if err != nil {
 		return configPath, err
 	}
 
-	if err := loadToml(configPath, v); err != nil {
-		return configPath, err
-	}
-
-	return configPath, nil
+	return configPath, loadToml(configPath, v)
 }
 
-// Return absolute path to config file in current dir with provided configFile.
-// If current work dir cannot be determined, the configFile will be returned.
+// PathCurrentDir returns the absolute path to configFile in the current working
+// directory. If the working directory cannot be determined, configFile is returned
+// unchanged.
 func PathCurrentDir(configFile string) (configPath string) {
 	if configDir, err := os.Getwd(); err == nil {
 		return filepath.Join(configDir, configFile)
 	}
+
 	return configFile
 }
 
-// Return absolute path to config file in user config dir with provided configFile, or error if it fails.
+// PathUserConfigDir returns the path to configFile in the appName subdirectory of
+// the user config dir, as reported by os.UserConfigDir.
 func PathUserConfigDir(appName, configFile string) (configPath string, err error) {
 	configDir, err := os.UserConfigDir()
 	if err != nil {
@@ -154,60 +142,57 @@ func PathUserConfigDir(appName, configFile string) (configPath string, err error
 	return filepath.Join(configDir, appName, configFile), nil
 }
 
-// Return absolute path to config file in system config dir with provided configFile, or error if it fails.
+// PathSystemConfigDir returns the path to configFile in the appName subdirectory of
+// the system-wide config dir, which is /etc on Linux and other unix-like systems,
+// %ProgramData% on Windows and /Library/Application Support on macOS. It returns an
+// error on plan9, and on Windows when %ProgramData% is not set.
 func PathSystemConfigDir(appName, configFile string) (configPath string, err error) {
 	var dir string
 
 	switch runtime.GOOS {
 	case "windows":
-		dir := os.Getenv("ProgramData")
+		dir = os.Getenv("ProgramData")
 		if dir == "" {
-			return "", errors.New("%ProgramData% is not defined")
+			return "", errors.New("conf: %ProgramData% is not defined")
 		}
 
 	case "darwin", "ios":
-		return "", errors.New("Sorry, I do not know where the system config dir is on a mac")
+		dir = "/Library/Application Support"
 
 	case "plan9":
-		return "", errors.New("Sorry, I do not know where the system config dir is on plan9")
+		return "", errors.New("conf: system config dir is unknown on plan9")
 
-	default: // Linux
-		dir = filepath.Join("/etc", appName, configFile)
+	default: // Linux and other unix-like systems
+		dir = "/etc"
 	}
 
-	return dir, nil
+	return filepath.Join(dir, appName, configFile), nil
 }
 
-// Unmarshal TOML file to provided pointer to struct.
+// fileExists reports whether path can be stat'ed. A path that exists but cannot be
+// inspected is treated as missing, so callers keep looking elsewhere.
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+
+	return err == nil
+}
+
+// loadToml unmarshals the TOML file at inputFile into dest.
 func loadToml(inputFile string, dest any) error {
-	file, err := os.Open(inputFile)
+	input, err := os.ReadFile(inputFile)
 	if err != nil {
 		return err
 	}
 
-	input, err := io.ReadAll(file)
-	if err != nil {
-		return err
-	}
-
-	if err = toml.Unmarshal(input, dest); err != nil {
-		return err
-	}
-
-	return nil
+	return toml.Unmarshal(input, dest)
 }
 
-// Marshal struct to TOML and write to provided path.
+// saveToml marshals source to TOML and writes it to outputFile.
 func saveToml(outputFile string, source any) error {
 	b, err := toml.Marshal(source)
 	if err != nil {
 		return err
 	}
 
-	err = os.WriteFile(outputFile, b, 0766)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return os.WriteFile(outputFile, b, 0644)
 }
